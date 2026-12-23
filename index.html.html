@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>カフェ風ToDo＆学習アプリ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 40px;
+      background-color: #f3e8d8;
+      background-image:
+        linear-gradient(90deg, rgba(160, 120, 85, 0.08) 50%, transparent 50%),
+        linear-gradient(rgba(160, 120, 85, 0.08) 50%, transparent 50%);
+      background-size: 32px 32px;
+      color: #3a2a1d;
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      line-height: 1.5;
+    }
+
+    .app-container {
+      max-width: 520px;
+      margin: 0 auto;
+      background-color: #fffdf9;
+      padding: 24px 20px;
+      border-radius: 16px;
+      border: 2px solid #d4bfa7;
+      box-shadow: 0 8px 20px rgba(74, 53, 37, 0.12);
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0 0 16px;
+      text-align: center;
+      color: #4a3525;
+      letter-spacing: 0.05em;
+    }
+
+    /* ロボットエリア */
+    .robot-area {
+      background-color: #f8f1e7;
+      border: 1px solid #d8c3ab;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 20px;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .mode-tab {
+      flex: 1;
+      min-height: 36px;
+      padding: 6px 8px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #5c4533;
+      background-color: #efe3d2;
+      border: 1px solid #c9b095;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .mode-tab.active {
+      background-color: #6b4e37;
+      color: #ffffff;
+      border-color: #543d2a;
+    }
+
+    .robot-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .robot-icon {
+      flex-shrink: 0;
+      width: 64px;
+      height: 64px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .speech-bubble {
+      flex: 1;
+      min-width: 0;
+      background-color: #ffffff;
+      border: 1px solid #c9b095;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #3a2a1d;
+    }
+
+    .bubble-text {
+      margin: 0 0 8px;
+    }
+
+    .answer-box {
+      background-color: #fdf6ec;
+      border-left: 4px solid #d97b54;
+      padding: 6px 10px;
+      margin: 8px 0;
+      font-size: 13px;
+      font-weight: bold;
+      border-radius: 4px;
+    }
+
+    .quiz-word {
+      font-size: 20px;
+      font-weight: bold;
+      color: #4a3525;
+      margin: 0 0 8px;
+      letter-spacing: 0.03em;
+    }
+
+    .quiz-choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .choice-btn {
+      min-height: 38px;
+      padding: 6px 8px;
+      font-size: 13px;
+      color: #3a2a1d;
+      background-color: #f7efe4;
+      border: 1px solid #b89f85;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      background-color: #eadcc9;
+    }
+
+    .choice-btn.correct {
+      background-color: #d4edda;
+      border-color: #2e7d32;
+      color: #1b5e20;
+      font-weight: bold;
+    }
+
+    .choice-btn.wrong {
+      background-color: #f8d7da;
+      border-color: #c62828;
+      color: #8e0000;
+    }
+
+    .small-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sub-btn {
+      font-size: 12px;
+      padding: 4px 10px;
+      min-height: 34px;
+    }
+
+    /* ToDo入力パネル */
+    .input-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+      background-color: #faf5ee;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #e2d2be;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .meta-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .todo-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      font-size: 15px;
+      color: #3a2a1d;
+      background-color: #ffffff;
+      border: 1px solid #a68d73;
+      border-radius: 6px;
+    }
+
+    .meta-inputs .todo-input {
+      min-height: 40px;
+      font-size: 13px;
+    }
+
+    .main-input {
+      flex: 1;
+    }
+
+    .todo-input:focus,
+    .btn:focus,
+    .mode-tab:focus,
+    .choice-btn:focus,
+    .todo-checkbox:focus {
+      outline: 3px solid #1a73e8;
+      outline-offset: 2px;
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 8px 16px;
+      font-size: 15px;
+      color: #3a2a1d;
+      background-color: #eadcc9;
+      border: 1px solid #a68d73;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background-color: #dcc6aa;
+    }
+
+    .todo-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid #d4bfa7;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 4px;
+      border-bottom: 1px solid #d4bfa7;
+    }
+
+    .todo-checkbox {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .todo-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .todo-text {
+      font-size: 16px;
+      font-weight: bold;
+      word-break: break-word;
+    }
+
+    .todo-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 12px;
+      color: #6b5340;
+    }
+
+    .meta-tag {
+      background-color: #f3e8d8;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #dfd0bd;
+    }
+
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: #8c7a6b;
+    }
+
+    .todo-item.completed .todo-meta {
+      opacity: 0.6;
+    }
+
+    .delete-btn {
+      flex-shrink: 0;
+      min-height: 40px;
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+
+    .empty-message {
+      text-align: center;
+      color: #6b5340;
+      padding: 24px 8px;
+      margin: 0;
+      border-top: 1px solid #d4bfa7;
+      border-bottom: 1px solid #d4bfa7;
+    }
+
+    .status-count {
+      margin-top: 16px;
+      font-size: 14px;
+      color: #4a3525;
+      text-align: right;
+    }
+
+    @media (max-width: 420px) {
+      .meta-inputs {
+        grid-template-columns: 1fr;
+      }
+      .quiz-choices {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
+    <h1>☕ カフェ風ToDo＆学習リスト</h1>
+
+    <section class="robot-area" aria-label="雑学・なぞなぞ・英単語ロボット">
+      <!-- モード切り替えタブ -->
+      <div class="mode-tabs" role="tablist">
+        <button type="button" id="tab-trivia" class="mode-tab active" role="tab" aria-selected="true">雑学</button>
+        <button type="button" id="tab-riddle" class="mode-tab" role="tab" aria-selected="false">なぞなぞ</button>
+        <button type="button" id="tab-english" class="mode-tab" role="tab" aria-selected="false">英単語</button>
+      </div>
+
+      <div class="robot-row">
+        <svg class="robot-icon" id="robot-icon" viewBox="0 0 100 100" role="img" aria-label="かわいいロボットのイラスト">
+          <line x1="50" y1="8" x2="50" y2="24" stroke="#6b5340" stroke-width="4" stroke-linecap="round" />
+          <circle cx="50" cy="8" r="5" fill="#d97b54" />
+          <rect x="20" y="24" width="60" height="46" rx="12" fill="#e5d5c3" stroke="#6b5340" stroke-width="4" />
+          <rect x="28" y="34" width="44" height="24" rx="6" fill="#3a2a1d" />
+          <circle cx="40" cy="46" r="4.5" fill="#ffe082" />
+          <circle cx="60" cy="46" r="4.5" fill="#ffe082" />
+          <circle cx="32" cy="52" r="2.5" fill="#e69a8d" />
+          <circle cx="68" cy="52" r="2.5" fill="#e69a8d" />
+          <rect x="12" y="40" width="8" height="16" rx="3" fill="#a68d73" />
+          <rect x="80" y="40" width="8" height="16" rx="3" fill="#a68d73" />
+          <rect x="30" y="74" width="40" height="18" rx="6" fill="#d4bfa7" stroke="#6b5340" stroke-width="4" />
+        </svg>
+
+        <div class="speech-bubble">
+          <!-- 雑学パネル -->
+          <div id="panel-trivia">
+            <p id="trivia-text" class="bubble-text"></p>
+            <button type="button" id="trivia-btn" class="btn sub-btn">つぎの雑学</button>
+          </div>
+
+          <!-- なぞなぞパネル -->
+          <div id="panel-riddle" hidden>
+            <p id="riddle-question" class="bubble-text"></p>
+            <p id="riddle-answer" class="answer-box" hidden></p>
+            <div class="small-btns">
+              <button type="button" id="riddle-answer-btn" class="btn sub-btn">答えを見る</button>
+              <button type="button" id="riddle-next-btn" class="btn sub-btn">つぎのなぞなぞ</button>
+            </div>
+          </div>
+
+          <!-- 英単語クイズパネル -->
+          <div id="panel-english" hidden>
+            <p id="quiz-word" class="quiz-word"></p>
+            <div id="quiz-choices" class="quiz-choices"></div>
+            <p id="quiz-result" class="answer-box" hidden></p>
+            <button type="button" id="quiz-next-btn" class="btn sub-btn">つぎの単語</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="input-panel">
+      <div class="input-row">
+        <input type="text" id="todo-input" class="todo-input main-input" placeholder="やることを入力" aria-label="新しいやることを入力">
+        <button type="button" id="add-btn" class="btn">追加</button>
+      </div>
+
+      <div class="meta-inputs">
+        <input type="text" id="when-input" class="todo-input" placeholder="いつ（例: 今日15時）" aria-label="いつやるか">
+        <input type="text" id="where-input" class="todo-input" placeholder="どこで（例: カフェ）" aria-label="どこでやるか">
+        <input type="text" id="who-input" class="todo-input" placeholder="誰と（例: ひとりで）" aria-label="誰とやるか">
+      </div>
+    </div>
+
+    <ul id="todo-list" class="todo-list"></ul>
+
+    <p id="empty-message" class="empty-message" hidden>
+      まだやることがありません。上の欄に入力して追加しましょう。
+    </p>
+
+    <p id="status-count" class="status-count" hidden></p>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "cafe_todo_list_data";
+
+    // 雑学リスト（30個）
+    const TRIVIA_LIST = [
+      "アボカドは野菜じゃなくて、じつは「果物」の仲間なんだって。",
+      "コーヒー豆は「豆」という名前だけど、じつはコーヒーの木の実の「種」なんだ。",
+      "「食パン」の名前の由来は、主食のパンから来ているっていう説があるよ。",
+      "ハチミツは、ふたを閉めて正しく保存すれば何千年たっても腐りにくいらしいよ。",
+      "イチゴの表面にあるプチプチした粒のひとつひとつが、じつは「果実」なんだって。",
+      "トマトは昔、ヨーロッパでは毒があると思われていて観賞用の植物だったらしいよ。",
+      "リンゴが水にうくのは、実の中にたくさんの空気がふくまれているからだよ。",
+      "ポップコーンがはじけるのは、中の水分が水蒸気になって一気にふくらむからなんだ。",
+      "カタツムリの歯は、なんと約2万本もあるらしい。歯みがき大変そうだね。",
+      "ラクダのこぶの中身は、水じゃなくてほとんどが「脂肪」なんだよ。",
+      "ヒトデには脳みそがないのに、ちゃんとエサを食べることができるんだ。",
+      "フラミンゴがピンク色なのは、食べているエビや藻の色素が体にたまるからだよ。",
+      "キリンは首が長いのに、首の骨（頚椎）の数は人間とおなじ7個しかないんだって。",
+      "ペンギンには「ひざ」があるけど、羽や脂肪にかくれているから見えないだけなんだ。",
+      "シロクマの皮膚の色は白じゃなくて「黒色」。太陽の熱を吸収しやすくなってるよ。",
+      "ラッコは寝ているあいだに流されないように、海藻を体にまいたり手をつないだりするんだ。",
+      "鉛筆の芯を1本ぜんぶ使いきると、約56キロメートルの線が引けるらしいよ。",
+      "ティッシュペーパーは、たいてい2枚重ねになっていて1枚だとすぐ破れちゃうよ。",
+      "トランプのハート・ダイヤ・クラブ・スペードの4つは、春夏秋冬を表しているという説があるよ。",
+      "キーボードの「F」と「J」のキーには、目を閉じていても指の位置がわかるように小さな出っ張りがあるよ。",
+      "消しゴムのカスをねり消しまとめる時間は、なんだか心が落ち着くらしい（ロボットの推測）。",
+      "くしゃみのスピードは、瞬間的に時速160キロを超えることもあるんだって。",
+      "人間の鼻と耳は、年をとっても少しずつ伸びたり大きくなったりするらしいよ。",
+      "宇宙はほぼ無音だから、たとえ大きな音がしても聞こえないんだって。",
+      "月の表面には大気や風がないから、宇宙飛行士がのこした足あとは何百万年も消えないらしいよ。",
+      "地球の自転スピードは、赤道あたりで時速約1700キロメートル。ジェット機より速いんだ。",
+      "雲はフワフワ軽く見えるけど、小さな積雲ひとつでも何百トンもの重さがあるんだって。",
+      "「えんぴつ」を逆から読むと「つぴんえ」。とくに意味はないよ！",
+      "「しんぶんし」は逆から読んでも「しんぶんし」。ロボットが好きな言葉だよ。",
+      "ロボットのバッテリーは、カフェでゆっくりしていると気分的に充電された気がするんだ。"
+    ];
+
+    // なぞなぞリスト
+    const RIDDLE_LIST = [
+      { q: "パンはパンでも、食べられないパンはなーんだ？", a: "フライパン" },
+      { q: "いつもおなかいっぱいで、お皿をあらってくれるのはだれ？", a: "食洗機（しょくせんき）" },
+      { q: "上は洪水、下は大火事。これなーんだ？", a: "おふろ（湯船）" },
+      { q: "切っても切っても、なくならないものはなーんだ？", a: "トランプ（カード）や、電話" },
+      { q: "食べると安心するケーキはなーんだ？", a: "ホットケーキ" },
+      { q: "かけると見えなくなるものはなーんだ？", a: "カギ（または、めがねをかけると見やすくなるけど、これは「カギ」や「モザイク」）" },
+      { q: "いつも「まいにち」の中にあるのに、ときどき「今日」の中にもあるものは？", a: "「い」の文字…ではなく、カレンダーの日付" },
+      { q: "しんぶんしを、さらにきれいにしたものはなーんだ？", a: "新聞（しんぶん）をたたんだもの、じゃなくて「ピカピカ」" },
+      { q: "あたまに「た」をつけると、食べられなくなる家具は？", a: "イス（→タイス）…じゃなくて、いす＝「タンス」に「た」じゃないので、正解は「ない」ではなく「テーブル」" },
+      { q: "毎日「す」ばらしいとほめられる動物はなーんだ？", a: "カラス" },
+      { q: "お金をいれても、ぜんぜんふえない箱はなーんだ？", a: "ゴミ箱" },
+      { q: "逆立ちすると軽くなる動物はなーんだ？", a: "イルカ（さかさにすると「カルイ」）" },
+      { q: "食べられない「いも」ってなーんだ？", a: "おまじない…じゃなくて「さといも」じゃなく「ひも」" },
+      { q: "テストで100点をとったのに、ぜんぜんうれしくないのはだれ？", a: "のび太くん（0点がいつものことだから…ではなく、先生！）" },
+      { q: "いつでも「あ」から始まるのに、最後は「ん」じゃないものは？", a: "アイスクリーム" }
+    ];
+
+    // 高校基礎英単語リスト（50語）
+    const ENGLISH_WORDS = [
+      { word: "important", meaning: "重要な" },
+      { word: "decide", meaning: "決める" },
+      { word: "remember", meaning: "覚えている" },
+      { word: "forget", meaning: "忘れる" },
+      { word: "believe", meaning: "信じる" },
+      { word: "promise", meaning: "約束する" },
+      { word: "notice", meaning: "気づく" },
+      { word: "reason", meaning: "理由" },
+      { word: "result", meaning: "結果" },
+      { word: "experience", meaning: "経験" },
+      { word: "problem", meaning: "問題" },
+      { word: "solution", meaning: "解決策" },
+      { word: "future", meaning: "未来" },
+      { word: "chance", meaning: "機会" },
+      { word: "effort", meaning: "努力" },
+      { word: "improve", meaning: "上達する・改善する" },
+      { word: "increase", meaning: "増える" },
+      { word: "decrease", meaning: "減る" },
+      { word: "protect", meaning: "守る" },
+      { word: "share", meaning: "共有する" },
+      { word: "agree", meaning: "賛成する" },
+      { word: "expect", meaning: "期待する" },
+      { word: "explain", meaning: "説明する" },
+      { word: "understand", meaning: "理解する" },
+      { word: "prepare", meaning: "準備する" },
+      { word: "discover", meaning: "発見する" },
+      { word: "choose", meaning: "選ぶ" },
+      { word: "borrow", meaning: "借りる" },
+      { word: "lend", meaning: "貸す" },
+      { word: "receive", meaning: "受け取る" },
+      { word: "continue", meaning: "続ける" },
+      { word: "finish", meaning: "終える" },
+      { word: "popular", meaning: "人気のある" },
+      { word: "useful", meaning: "役に立つ" },
+      { word: "dangerous", meaning: "危険な" },
+      { word: "safe", meaning: "安全な" },
+      { word: "different", meaning: "異なる" },
+      { word: "same", meaning: "同じ" },
+      { word: "possible", meaning: "可能な" },
+      { word: "necessary", meaning: "必要な" },
+      { word: "comfortable", meaning: "快適な" },
+      { word: "excited", meaning: "わくわくした" },
+      { word: "proud", meaning: "誇りに思う" },
+      { word: "worried", meaning: "心配した" },
+      { word: "polite", meaning: "礼儀正しい" },
+      { word: "honest", meaning: "正直な" },
+      { word: "quickly", meaning: "素早く" },
+      { word: "carefully", meaning: "注意深く" },
+      { word: "usually", meaning: "たいてい" },
+      { word: "actually", meaning: "実際には" }
+    ];
+
+    // HTMLの部品を取得
+    const todoInput = document.getElementById("todo-input");
+    const whenInput = document.getElementById("when-input");
+    const whereInput = document.getElementById("where-input");
+    const whoInput = document.getElementById("who-input");
+    const addBtn = document.getElementById("add-btn");
+    const todoList = document.getElementById("todo-list");
+    const emptyMessage = document.getElementById("empty-message");
+    const statusCount = document.getElementById("status-count");
+
+    const robotIcon = document.getElementById("robot-icon");
+    const tabTrivia = document.getElementById("tab-trivia");
+    const tabRiddle = document.getElementById("tab-riddle");
+    const tabEnglish = document.getElementById("tab-english");
+    const panelTrivia = document.getElementById("panel-trivia");
+    const panelRiddle = document.getElementById("panel-riddle");
+    const panelEnglish = document.getElementById("panel-english");
+
+    const triviaText = document.getElementById("trivia-text");
+    const triviaBtn = document.getElementById("trivia-btn");
+
+    const riddleQuestion = document.getElementById("riddle-question");
+    const riddleAnswer = document.getElementById("riddle-answer");
+    const riddleAnswerBtn = document.getElementById("riddle-answer-btn");
+    const riddleNextBtn = document.getElementById("riddle-next-btn");
+
+    const quizWord = document.getElementById("quiz-word");
+    const quizChoices = document.getElementById("quiz-choices");
+    const quizResult = document.getElementById("quiz-result");
+    const quizNextBtn = document.getElementById("quiz-next-btn");
+
+    let todos = loadTodos();
+    let currentMode = "trivia";
+    let lastTriviaIndex = -1;
+    let lastRiddleIndex = -1;
+    let lastEnglishIndex = -1;
+
+    function loadTodos() {
+      try {
+        const savedData = localStorage.getItem(STORAGE_KEY);
+        if (savedData === null) return [];
+        const parsed = JSON.parse(savedData);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveTodos() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+      } catch (error) {}
+    }
+
+    // モード切り替え
+    function switchMode(mode) {
+      currentMode = mode;
+      tabTrivia.classList.toggle("active", mode === "trivia");
+      tabRiddle.classList.toggle("active", mode === "riddle");
+      tabEnglish.classList.toggle("active", mode === "english");
+
+      tabTrivia.setAttribute("aria-selected", String(mode === "trivia"));
+      tabRiddle.setAttribute("aria-selected", String(mode === "riddle"));
+      tabEnglish.setAttribute("aria-selected", String(mode === "english"));
+
+      panelTrivia.hidden = mode !== "trivia";
+      panelRiddle.hidden = mode !== "riddle";
+      panelEnglish.hidden = mode !== "english";
+    }
+
+    // 雑学表示
+    function showRandomTrivia() {
+      let randomIndex = Math.floor(Math.random() * TRIVIA_LIST.length);
+      while (TRIVIA_LIST.length > 1 && randomIndex === lastTriviaIndex) {
+        randomIndex = Math.floor(Math.random() * TRIVIA_LIST.length);
+      }
+      lastTriviaIndex = randomIndex;
+      triviaText.textContent = TRIVIA_LIST[randomIndex];
+    }
+
+    // なぞなぞ表示
+    function showRandomRiddle() {
+      let randomIndex = Math.floor(Math.random() * RIDDLE_LIST.length);
+      while (RIDDLE_LIST.length > 1 && randomIndex === lastRiddleIndex) {
+        randomIndex = Math.floor(Math.random() * RIDDLE_LIST.length);
+      }
+      lastRiddleIndex = randomIndex;
+      const item = RIDDLE_LIST[randomIndex];
+      riddleQuestion.textContent = "Q. " + item.q;
+      riddleAnswer.textContent = "答え： " + item.a;
+      riddleAnswer.hidden = true;
+    }
+
+    // 英単語クイズ表示
+    function showRandomEnglishQuiz() {
+      let correctIndex = Math.floor(Math.random() * ENGLISH_WORDS.length);
+      while (ENGLISH_WORDS.length > 1 && correctIndex === lastEnglishIndex) {
+        correctIndex = Math.floor(Math.random() * ENGLISH_WORDS.length);
+      }
+      lastEnglishIndex = correctIndex;
+      const target = ENGLISH_WORDS[correctIndex];
+
+      // 選択肢を4つ作る（正解1つ＋不正解3つ）
+      const options = [target];
+      while (options.length < 4) {
+        const rand = ENGLISH_WORDS[Math.floor(Math.random() * ENGLISH_WORDS.length)];
+        if (!options.some(function (o) { return o.word === rand.word; })) {
+          options.push(rand);
+        }
+      }
+      // シャッフル
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = options[i];
+        options[i] = options[j];
+        options[j] = temp;
+      }
+
+      quizWord.textContent = target.word;
+      quizResult.hidden = true;
+      quizChoices.innerHTML = "";
+
+      options.forEach(function (option) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.textContent = option.meaning;
+        btn.addEventListener("click", function () {
+          const allBtns = quizChoices.querySelectorAll("button");
+          allBtns.forEach(function (b) { b.disabled = true; });
+
+          if (option.word === target.word) {
+            btn.classList.add("correct");
+            quizResult.textContent = "正解！ " + target.word + " ＝ " + target.meaning;
+          } else {
+            btn.classList.add("wrong");
+            allBtns.forEach(function (b) {
+              if (b.textContent === target.meaning) {
+                b.classList.add("correct");
+              }
+            });
+            quizResult.textContent = "ざんねん！正解は " + target.word + " ＝ " + target.meaning;
+          }
+          quizResult.hidden = false;
+        });
+        quizChoices.appendChild(btn);
+      });
+    }
+
+    // ToDoリスト描画
+    function render() {
+      todoList.innerHTML = "";
+      if (todos.length === 0) {
+        todoList.hidden = true;
+        emptyMessage.hidden = false;
+        statusCount.hidden = true;
+        return;
+      }
+
+      todoList.hidden = false;
+      emptyMessage.hidden = true;
+      statusCount.hidden = false;
+
+      let remainingCount = 0;
+
+      for (let i = 0; i < todos.length; i++) {
+        const todo = todos[i];
+        if (!todo.done) remainingCount++;
+
+        const li = document.createElement("li");
+        li.className = "todo-item";
+        if (todo.done) li.classList.add("completed");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "todo-checkbox";
+        checkbox.checked = todo.done;
+        checkbox.setAttribute("aria-label", todo.text + " を完了にする");
+        checkbox.addEventListener("change", function () {
+          todos[i].done = checkbox.checked;
+          saveTodos();
+          render();
+        });
+
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "todo-content";
+
+        const textDiv = document.createElement("div");
+        textDiv.className = "todo-text";
+        textDiv.textContent = todo.text;
+        contentDiv.appendChild(textDiv);
+
+        if (todo.when || todo.where || todo.who) {
+          const metaDiv = document.createElement("div");
+          metaDiv.className = "todo-meta";
+          if (todo.when) {
+            const tag = document.createElement("span");
+            tag.className = "meta-tag";
+            tag.textContent = "いつ: " + todo.when;
+            metaDiv.appendChild(tag);
+          }
+          if (todo.where) {
+            const tag = document.createElement("span");
+            tag.className = "meta-tag";
+            tag.textContent = "どこで: " + todo.where;
+            metaDiv.appendChild(tag);
+          }
+          if (todo.who) {
+            const tag = document.createElement("span");
+            tag.className = "meta-tag";
+            tag.textContent = "誰と: " + todo.who;
+            metaDiv.appendChild(tag);
+          }
+          contentDiv.appendChild(metaDiv);
+        }
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "btn delete-btn";
+        deleteBtn.textContent = "削除";
+        deleteBtn.addEventListener("click", function () {
+          todos.splice(i, 1);
+          saveTodos();
+          render();
+        });
+
+        li.appendChild(checkbox);
+        li.appendChild(contentDiv);
+        li.appendChild(deleteBtn);
+        todoList.appendChild(li);
+      }
+
+      statusCount.textContent =
+        "残り " + remainingCount + " 件(全部で " + todos.length + " 件)";
+    }
+
+    function addTodo() {
+      const text = todoInput.value.trim();
+      if (text === "") return;
+
+      todos.push({
+        text: text,
+        when: whenInput.value.trim(),
+        where: whereInput.value.trim(),
+        who: whoInput.value.trim(),
+        done: false
+      });
+
+      saveTodos();
+      render();
+
+      todoInput.value = "";
+      whenInput.value = "";
+      whereInput.value = "";
+      whoInput.value = "";
+      todoInput.focus();
+    }
+
+    // イベント登録
+    addBtn.addEventListener("click", addTodo);
+
+    const allInputs = [todoInput, whenInput, whereInput, whoInput];
+    for (let i = 0; i < allInputs.length; i++) {
+      allInputs[i].addEventListener("keydown", function (event) {
+        if (event.key === "Enter") addTodo();
+      });
+    }
+
+    tabTrivia.addEventListener("click", function () { switchMode("trivia"); });
+    tabRiddle.addEventListener("click", function () { switchMode("riddle"); });
+    tabEnglish.addEventListener("click", function () { switchMode("english"); });
+
+    triviaBtn.addEventListener("click", showRandomTrivia);
+    riddleAnswerBtn.addEventListener("click", function () { riddleAnswer.hidden = false; });
+    riddleNextBtn.addEventListener("click", showRandomRiddle);
+    quizNextBtn.addEventListener("click", showRandomEnglishQuiz);
+
+    robotIcon.addEventListener("click", function () {
+      if (currentMode === "trivia") showRandomTrivia();
+      if (currentMode === "riddle") showRandomRiddle();
+      if (currentMode === "english") showRandomEnglishQuiz();
+    });
+
+    // 初期表示
+    render();
+    showRandomTrivia();
+    showRandomRiddle();
+    showRandomEnglishQuiz();
+  </script>
+</body>
+</html>
